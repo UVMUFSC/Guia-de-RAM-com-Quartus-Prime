@@ -1,0 +1,23 @@
+/*
+ * Modulo de Topo (DUT) que instancia a nossa RAM de 64kB.
+ * Este modulo serve como um involucro para o IP gerado.
+ */
+module ram_top (
+    input wire          clk,
+    input wire [15:0]   addr,     // 16 bits de endereco
+    input wire          wr_en,    // '1' = Escrever, '0' = Ler
+    input wire [7:0]    data_in,  // 8 bits de dados de entrada
+    output wire [7:0]   data_out  // 8 bits de dados de saida
+);
+
+    // Instanciacao do componente de memoria gerado pelo IP Catalog.
+    ram_sp_8x65536 my_ram_core (
+        // Mapeamento de portas por nome: .porta_do_ip(sinal_local)
+        .address (addr),
+        .clock   (clk),
+        .data    (data_in),
+        .wren    (wr_en),
+        .q       (data_out)
+    );
+
+endmodule

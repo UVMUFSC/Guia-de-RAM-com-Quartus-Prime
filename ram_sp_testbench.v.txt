@@ -1,0 +1,95 @@
+/*
+ * TESTBENCH para o modulo ram_top.
+ * Este codigo NAO e para ser sintetizado, ele serve apenas
+ * para gerar estimulos e verificar o comportamento na simulacaoo.
+ */
+`timescale 1ns / 1ps
+
+module ram_sp_tb; // Testbenches nao tem portas de entrada/saida
+
+
+    // Sinais que vamos controlar (entradas do DUT) sao do tipo 'reg'
+    reg          clk;
+    reg [15:0]   addr;
+    reg          wr_en;
+    reg [7:0]    data_in;
+
+    // Sinais que vamos observar (saidas do DUT) sao do tipo 'wire'
+    wire [7:0]   data_out;
+
+
+    // Instanciar o DUT
+    ram_top dut (
+        .clk      (clk),
+        .addr     (addr),
+        .wr_en    (wr_en),
+        .data_in  (data_in),
+        .data_out (data_out)
+    );
+
+
+    // Este bloco gera um clock continuo com periodo de 10ns (100 MHz).
+    always #5 clk = ~clk;
+
+
+initial begin
+
+        $display("Tempo %0t: Iniciando a simulacao. Resetando sinais.", $time);
+        clk <= 0;
+        addr <= 16'h0000;
+        wr_en <= 0;
+        data_in <= 8'h00;
+        
+        #10; // Espera um ciclo de clock para estabilizar
+
+        // Operacao de Escrita
+        $display("Tempo %0t: Escrevendo 0xAA no endereco 0x0010.", $time);
+        addr <= 16'h0010;
+        data_in <= 8'hAA;
+        wr_en <= 1;
+        
+        #10;
+
+        $display("Tempo %0t: Escrevendo 0xBB no endereco 0x0011.", $time);
+        addr <= 16'h0011;
+        data_in <= 8'hBB;
+        // wr_en continua em '1'
+        
+        #10;
+
+        // Operacao de Leitura
+        $display("Tempo %0t: Preparando para ler o endereco 0x0010.", $time);
+        addr <= 16'h0010;
+        wr_en <= 0; // Desabilita a escrita para entrar no modo de leitura
+        
+        #10;
+        #10; //dado (0xAA) chega na saida 'data_out'.
+
+        $display("Tempo %0t: Verificando dado de saida de 0x0010. Esperado: 0xAA, Recebido: 0x%h", $time, data_out);
+        if (data_out === 8'hAA) begin
+            $display(">>> SUCESSO! Dado lido corretamente.");
+        end else begin
+            $display(">>> FALHA! Dado incorreto.");
+        end
+
+        #10;
+
+        $display("Tempo %0t: Preparando para ler o endereco 0x0011.", $time);
+        addr <= 16'h0011;
+        
+        #10;
+        #10; // O dado (0xBB) chega na saida 'data_out'.
+        
+        $display("Tempo %0t: Verificando dado de saida de 0x0011. Esperado: 0xBB, Recebido: 0x%h", $time, data_out);
+        if (data_out === 8'hBB) begin
+            $display(">>> SUCESSO! Dado lido corretamente.");
+        end else begin
+            $display(">>> FALHA! Dado incorreto.");
+        end
+
+        #10;
+        $display("Tempo %0t: Simulacao concluida.", $time);
+        $stop;
+    end
+
+endmodule
