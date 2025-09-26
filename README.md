@@ -1,147 +1,147 @@
-# Guia Detalhado: Geração e Simulação de RAM Single-Port com Quartus Prime e ModelSim
+# Detailed Guide: Single-Port RAM Generation and Simulation with Quartus Prime and ModelSim
 
-**Equipe UVM UFSC: Bruno Binelli, Bruno Gabriel, Eduardo Zamboto, Júlio Cezar**  
+**UVM UFSC Team: Bruno Binelli, Bruno Gabriel, Eduardo Zamboto, Júlio Cezar**  
 **2025**
 
-## Sumário
+## Table of Contents
 
-1. [Parte 1: Geração do Componente de Memória (IP Catalog)](#parte-1-geração-do-componente-de-memória-ip-catalog)
+1. [Part 1: Generating the Memory Component (IP Catalog)](#part-1-generating-the-memory-component-ip-catalog)
 
-   - [Passo 1: Abrir o IP Catalog](#passo-1-abrir-o-ip-catalog)
-   - [Passo 2: Selecionar o Tipo de Memória](#passo-2-selecionar-o-tipo-de-memória)
-   - [Passo 3: Janela de Configuração Inicial do IP](#passo-3-janela-de-configuração-inicial-do-ip)
-   - [Passo 4: Configuração Detalhada no MegaWizard](#passo-4-configuração-detalhada-no-megawizard)
-   - [Passo 5: Geração e Finalização](#passo-5-geração-e-finalização)
+   - [Step 1: Open the IP Catalog](#step-1-open-the-ip-catalog)
+   - [Step 2: Select the Memory Type](#step-2-select-the-memory-type)
+   - [Step 3: Initial IP Configuration Window](#step-3-initial-ip-configuration-window)
+   - [Step 4: Detailed Configuration in the MegaWizard](#step-4-detailed-configuration-in-the-megawizard)
+   - [Step 5: Generation and Finalization](#step-5-generation-and-finalization)
 
-2. [Parte 2: Instanciação da Memória em Verilog](#parte-2-instanciação-da-memória-em-verilog)
+2. [Part 2: Instantiating the Memory in Verilog](#part-2-instantiating-the-memory-in-verilog)
 
-3. [Parte 3: Simulação do Design (Testbench)](#parte-3-simulação-do-design-testbench)
-   - [Passo 1: Criar o Arquivo de Testbench](#passo-1-criar-o-arquivo-de-testbench)
-   - [Passo 2: Configurar o Quartus para a Simulação](#passo-2-configurar-o-quartus-para-a-simulação)
-   - [Passo 3: Executar a Simulação](#passo-3-executar-a-simulação)
-   - [Passo 4: Analisar os Resultados no ModelSim](#passo-4-analisar-os-resultados-no-modelsim)
-
----
-
-## Parte 1: Geração do Componente de Memória (IP Catalog)
-
-O objetivo aqui é usar a ferramenta da Intel para criar um bloco de memória otimizado que use os recursos de hardware dedicados do FPGA (os blocos M9K), garantindo a melhor performance e eficiência. Comece criando um projeto novo para a família MAX 10 e escolha o dispositivo 10M50DAF4847G.
-
-![Familia FPGA](imgs/parte1.png)
-
-### Passo 1: Abrir o IP Catalog
-
-Com seu projeto do Quartus aberto, vá para o menu **Tools > IP Catalog**. O painel do IP Catalog aparecerá, geralmente no lado direito da tela. Ele é a sua biblioteca de blocos de construção de hardware pré-fabricados.
-
-![Abrir IP Catalog](imgs/parte1_1.png)
-
-### Passo 2: Selecionar o Tipo de Memória
-
-No painel do IP Catalog, navegue pela árvore: **Basic Functions > On-Chip Memory**. Dê um duplo-clique em **RAM: 1-PORT**.
-
-![Selecionar Tipo de Memória](imgs/parte1_2.png)
-
-**Análise da Decisão:**
-
-- Estamos escolhendo "1-PORT" porque é a arquitetura mais fundamental. Ela possui um único conjunto de barramentos (endereço, dados, controle) que é usado tanto para ler quanto para escrever. É a base para entender todas as outras topologias de memória.
-
-### Passo 3: Janela de Configuração Inicial do IP
-
-Uma pequena janela se abrirá para que você nomeie seu novo componente.
-
-![Configuração Inicial do IP](imgs/parte1_3.png)
-
-- **Output file language**: Selecione Verilog
-- **Nome Sugerido**: ram_sp_8x65536
-
-Clique em **OK**. A janela principal do "MegaWizard" será aberta.
-
-### Passo 4: Configuração Detalhada no MegaWizard
-
-Esta é a parte mais importante, onde definimos o comportamento da nossa memória.
-
-#### Janela 1: Tamanho da Memória
-
-![Configuração do Tamanho da Memória](imgs/parte1_4_1.png)
-
-- **'How wide should the 'q' output bus be?'**: Digite 8 (bits)
-- **'How many 8-bits words of memory?'**: Digite 65536
-- **'What should the memory block type be?'**: Selecione M9K
-
-**Análise da Decisão:**
-
-- O valor 65.536 vem do cálculo 64 kBytes = 65536 Bytes. Como nossa palavra tem 8 bits (1 Byte), precisamos de 65.536 palavras. Isso define o barramento de endereço como 16 bits, pois 2^16 = 65.536.
-
-Clique em **Next >**.
-
-#### Janela 2: Configuração de Clock e Saída
-
-![Configuração de Clock e Saída](imgs/parte1_4_2.png)
-
-- **'Which ports should be registered?'**: Selecione "q' output port"
-
-**Análise da Decisão:**
-
-- Nossa Escolha ('q' output port): Ao registrar a saída, inserimos um flip-flop na porta q. Isso adiciona um ciclo de clock de latência à leitura, mas quebra o caminho combinacional longo, permitindo que o design funcione em frequências muito mais altas.
-
-Clique em **Next >**.
-
-#### Janela 3: Inicialização de Memória
-
-![Inicialização de Memória](imgs/parte1_4_3_1.png)
-
-![Finalização da Configuração](imgs/parte1_4_3_2.png)
-
-- **Nossa Escolha**: Mantenha a opção 'No, leave it blank'
-
-**Análise da Decisão:**
-
-- Como estamos projetando uma RAM de propósito geral, não precisamos de valores iniciais. Usaríamos um arquivo de inicialização se estivéssemos criando uma ROM ou uma tabela de consulta (LUT).
-
-Clique em **Finish**.
-
-### Passo 5: Geração e Finalização
-
-![Geração e Finalização](imgs/parte1_5.png)
-
-Após clicar em Finish, o Quartus perguntará se você deseja adicionar o arquivo .qip ao projeto. Clique em **Sim**.
-
-**Resultado:** Agora temos um componente ram_sp_8x65536 pronto para ser usado.
+3. [Part 3: Design Simulation (Testbench)](#part-3-design-simulation-testbench)
+   - [Step 1: Create the Testbench File](#step-1-create-the-testbench-file)
+   - [Step 2: Configure Quartus for Simulation](#step-2-configure-quartus-for-simulation)
+   - [Step 3: Run the Simulation](#step-3-run-the-simulation)
+   - [Step 4: Analyze the Results in ModelSim](#step-4-analyze-the-results-in-modelsim)
 
 ---
 
-## Parte 2: Instanciação da Memória em Verilog
+## Part 1: Generating the Memory Component (IP Catalog)
 
-Agora, vamos criar um módulo "invólucro" que usa a memória que geramos. Este será o nosso "Dispositivo Sob Teste" (Device Under Test - DUT).
+The goal here is to use Intel's tool to create an optimized memory block that uses the FPGA's dedicated hardware resources (M9K blocks), ensuring the best performance and efficiency. Start by creating a new project for the MAX 10 family and select the 10M50DAF4847G device.
 
-### Passos para Instanciação:
+![FPGA Family](imgs/parte1.png)
 
-1. Crie um novo arquivo Verilog no seu projeto (**File > New... > Verilog HDL File**)
+### Step 1: Open the IP Catalog
 
-![Criação do Arquivo Verilog](imgs/parte2.png)
+With your Quartus project open, go to **Tools > IP Catalog**. The IP Catalog panel will appear, usually on the right side of the screen. It is your library of pre-built hardware building blocks.
 
-![Criação do Arquivo Verilog](imgs/parte2_1.png)
+![Open IP Catalog](imgs/parte1_1.png)
 
-2. Nomeie o arquivo como `ram_top.v` e insira o código abaixo
+### Step 2: Select the Memory Type
 
-### Código do Módulo Principal (ram_top.v)
+In the IP Catalog panel, navigate the tree: **Basic Functions > On-Chip Memory**. Double-click **RAM: 1-PORT**.
+
+![Select Memory Type](imgs/parte1_2.png)
+
+**Decision Rationale:**
+
+- We are choosing "1-PORT" because it is the most fundamental architecture. It has a single set of buses (address, data, control) used for both reading and writing. It is the basis for understanding all other memory topologies.
+
+### Step 3: Initial IP Configuration Window
+
+A small window will open for you to name your new component.
+
+![Initial IP Configuration](imgs/parte1_3.png)
+
+- **Output file language**: Select Verilog
+- **Suggested Name**: ram_sp_8x65536
+
+Click **OK**. The main "MegaWizard" window will open.
+
+### Step 4: Detailed Configuration in the MegaWizard
+
+This is the most important part, where we define the behavior of our memory.
+
+#### Window 1: Memory Size
+
+![Memory Size Configuration](imgs/parte1_4_1.png)
+
+- **'How wide should the 'q' output bus be?'**: Enter 8 (bits)
+- **'How many 8-bits words of memory?'**: Enter 65536
+- **'What should the memory block type be?'**: Select M9K
+
+**Decision Rationale:**
+
+- The value 65,536 comes from the calculation 64 kBytes = 65,536 Bytes. Since our word is 8 bits (1 Byte), we need 65,536 words. This defines the address bus as 16 bits, since 2^16 = 65,536.
+
+Click **Next >**.
+
+#### Window 2: Clock and Output Configuration
+
+![Clock and Output Configuration](imgs/parte1_4_2.png)
+
+- **'Which ports should be registered?'**: Select "q' output port"
+
+**Decision Rationale:**
+
+- Our Choice ('q' output port): By registering the output, we insert a flip-flop on the q port. This adds one clock cycle of latency to the read, but breaks the long combinational path, allowing the design to run at much higher frequencies.
+
+Click **Next >**.
+
+#### Window 3: Memory Initialization
+
+![Memory Initialization](imgs/parte1_4_3_1.png)
+
+![Configuration Finalization](imgs/parte1_4_3_2.png)
+
+- **Our Choice**: Keep the option 'No, leave it blank'
+
+**Decision Rationale:**
+
+- Since we are designing a general-purpose RAM, we do not need initial values. We would use an initialization file if we were creating a ROM or a lookup table (LUT).
+
+Click **Finish**.
+
+### Step 5: Generation and Finalization
+
+![Generation and Finalization](imgs/parte1_5.png)
+
+After clicking Finish, Quartus will ask if you want to add the .qip file to the project. Click **Yes**.
+
+**Result:** We now have a ram_sp_8x65536 component ready to be used.
+
+---
+
+## Part 2: Instantiating the Memory in Verilog
+
+Now, let's create a "wrapper" module that uses the memory we generated. This will be our Device Under Test (DUT).
+
+### Steps to Instantiate
+
+1. Create a new Verilog file in your project (**File > New... > Verilog HDL File**)
+
+![Create Verilog File](imgs/parte2.png)
+
+![Create Verilog File](imgs/parte2_1.png)
+
+1. Name the file `ram_top.v` and insert the code below
+
+### Top Module Code (ram_top.v)
 
 ```verilog
 /*
- * Modulo de Topo (DUT) que instancia a nossa RAM de 64kB.
- * Este modulo serve como um involucro para o IP gerado.
+ * Top Module (DUT) that instantiates our 64 kB RAM.
+ * This module serves as a wrapper for the generated IP.
  */
 module ram_top (
     input wire          clk,        // Clock
-    input wire [15:0]   addr,       // 16 bits de endereco
-    input wire          wr_en,      // '1' = Escrever, '0' = Ler
-    input wire [7:0]    data_in,    // 8 bits de dados de entrada
-    output wire [7:0]   data_out    // 8 bits de dados de saida
+    input wire [15:0]   addr,       // 16-bit address
+    input wire          wr_en,      // '1' = Write, '0' = Read
+    input wire [7:0]    data_in,    // 8-bit input data
+    output wire [7:0]   data_out    // 8-bit output data
 );
 
-    // Instanciacao do componente de memoria gerado pelo IP Catalog.
+    // Instantiation of the memory component generated by the IP Catalog.
     ram_sp_8x65536 my_ram_core (
-        // Mapeamento de portas por nome: .porta_do_ip(sinal_local)
+        // Port mapping by name: .ip_port(local_signal)
         .address (addr),
         .clock   (clk),
         .data    (data_in),
@@ -152,50 +152,50 @@ module ram_top (
 endmodule
 ```
 
-3. Salve o arquivo e adicione-o ao seu projeto
+1. Save the file and add it to your project
 
-![Adicionar ao Projeto](imgs/parte2_3.png)
+![Add to Project](imgs/parte2_3.png)
 
-4. Defina ram_top como sua entidade de topo (**Assignments > Settings... > General**)
+1. Set ram_top as your top-level entity (**Assignments > Settings... > General**)
 
-![Definir Entidade de Topo](imgs/parte2_2.png)
+![Set Top-Level Entity](imgs/parte2_2.png)
 
 ---
 
-## Parte 3: Simulação do Design (Testbench)
+## Part 3: Design Simulation (Testbench)
 
-A simulação é o nosso "laboratório virtual". Vamos criar um ambiente para testar nosso ram_top. Primeiramente, certifique-se que o caminho para o executável do ModelSim-Altera está configurado no Quartus. Vá para **Tools > Options**, isso abrirá uma nova janela, nela acesse **EDA Tool Options** e no campo **ModelSim-Altera** acrescente o endereço que o arquivo modelsim.exe se encontra, geralmente em `C:\intelFPGA_lite\20.1\modelsim_ase\win32aloem`.
+Simulation is our "virtual lab." We will create an environment to test our `ram_top`. First, make sure the path to the ModelSim-Altera executable is configured in Quartus. Go to **Tools > Options**, this will open a new window; navigate to **EDA Tool Options** and in the **ModelSim-Altera** field add the path where `modelsim.exe` is located, usually at `C:\intelFPGA_lite\20.1\modelsim_ase\win32aloem`.
 
-![Criar Testbench](imgs/parte3_0_1.png)
+![Create Testbench](imgs/parte3_0_1.png)
 
-![Criar Testbench](imgs/parte3_0_2.png)
+![Create Testbench](imgs/parte3_0_2.png)
 
-### Passo 1: Criar o Arquivo de Testbench
+### Step 1: Create the Testbench File
 
-Crie outro novo arquivo Verilog e nomeie-o como `ram_sp_testbench.v`. Insira o código da listagem abaixo.
+Create another new Verilog file and name it `ram_sp_testbench.v`. Insert the code from the listing below.
 
-### Código do Testbench (ram_sp_testbench.v)
+### Testbench Code (ram_sp_testbench.v)
 
 ```verilog
 /*
- * TESTBENCH para o modulo ram_top.
- * Este codigo NAO e para ser sintetizado, ele serve apenas
- * para gerar estimulos e verificar o comportamento na simulacaoo.
+ * TESTBENCH for the ram_top module.
+ * This code is NOT meant to be synthesized; it is only
+ * for generating stimuli and verifying behavior in simulation.
  */
 `timescale 1ns / 1ps
 
-module ram_sp_tb; // Testbenches nao tem portas de entrada/saida
+module ram_sp_tb; // Testbenches do not have I/O ports
 
-    // Sinais que vamos controlar (entradas do DUT) sao do tipo 'reg'
+    // Signals we control (DUT inputs) are of type 'reg'
     reg          clk;
     reg [15:0]   addr;
     reg          wr_en;
     reg [7:0]    data_in;
 
-    // Sinais que vamos observar (saidas do DUT) sao do tipo 'wire'
+    // Signals we observe (DUT outputs) are of type 'wire'
     wire [7:0]   data_out;
 
-    // Instanciar o DUT
+    // Instantiate the DUT
     ram_top dut (
         .clk      (clk),
         .addr     (addr),
@@ -204,116 +204,116 @@ module ram_sp_tb; // Testbenches nao tem portas de entrada/saida
         .data_out (data_out)
     );
 
-    // Este bloco gera um clock continuo com periodo de 10ns (100 MHz).
+    // This block generates a continuous clock with a 10 ns period (100 MHz).
     always #5 clk = ~clk;
 
     initial begin
-        $display("Tempo %0t: Iniciando a simulacao. Resetando sinais.", $time);
+        $display("Time %0t: Starting simulation. Resetting signals.", $time);
         clk <= 0;
         addr <= 16'h0000;
         wr_en <= 0;
         data_in <= 8'h00;
 
-        #10; // Espera um ciclo de clock para estabilizar
+        #10; // Wait one clock cycle to stabilize
 
-        // Operacao de Escrita
-        $display("Tempo %0t: Escrevendo 0xAA no endereco 0x0010.", $time);
+        // Write Operation
+        $display("Time %0t: Writing 0xAA to address 0x0010.", $time);
         addr <= 16'h0010;
         data_in <= 8'hAA;
         wr_en <= 1;
 
         #10;
 
-        $display("Tempo %0t: Escrevendo 0xBB no endereco 0x0011.", $time);
+        $display("Time %0t: Writing 0xBB to address 0x0011.", $time);
         addr <= 16'h0011;
         data_in <= 8'hBB;
-        // wr_en continua em '1'
+        // wr_en remains '1'
 
         #10;
 
-        // Operacao de Leitura
-        $display("Tempo %0t: Preparando para ler o endereco 0x0010.", $time);
+        // Read Operation
+        $display("Time %0t: Preparing to read address 0x0010.", $time);
         addr <= 16'h0010;
-        wr_en <= 0; // Desabilita a escrita para entrar no modo de leitura
+        wr_en <= 0; // Disable write to enter read mode
 
         #10;
-        #10; //dado (0xAA) chega na saida 'data_out'.
+        #10; // The data (0xAA) arrives at the 'data_out' output.
 
-        $display("Tempo %0t: Verificando dado de saida de 0x0010. Esperado: 0xAA, Recebido: 0x%h", $time, data_out);
+        $display("Time %0t: Checking output data from 0x0010. Expected: 0xAA, Received: 0x%h", $time, data_out);
         if (data_out === 8'hAA) begin
-            $display(">>> SUCESSO! Dado lido corretamente.");
+            $display(">>> SUCCESS! Data read correctly.");
         end else begin
-            $display(">>> FALHA! Dado incorreto.");
+            $display(">>> FAILURE! Incorrect data.");
         end
 
         #10;
 
-        $display("Tempo %0t: Preparando para ler o endereco 0x0011.", $time);
+        $display("Time %0t: Preparing to read address 0x0011.", $time);
         addr <= 16'h0011;
 
         #10;
-        #10; // O dado (0xBB) chega na saida 'data_out'.
+        #10; // The data (0xBB) arrives at the 'data_out' output.
 
-        $display("Tempo %0t: Verificando dado de saida de 0x0011. Esperado: 0xBB, Recebido: 0x%h", $time, data_out);
+        $display("Time %0t: Checking output data from 0x0011. Expected: 0xBB, Received: 0x%h", $time, data_out);
         if (data_out === 8'hBB) begin
-            $display(">>> SUCESSO! Dado lido corretamente.");
+            $display(">>> SUCCESS! Data read correctly.");
         end else begin
-            $display(">>> FALHA! Dado incorreto.");
+            $display(">>> FAILURE! Incorrect data.");
         end
 
         #10;
-        $display("Tempo %0t: Simulacao concluida.", $time);
+        $display("Time %0t: Simulation finished.", $time);
         $stop;
     end
 
 endmodule
 ```
 
-### Passo 2: Configurar o Quartus para a Simulação
+### Step 2: Configure Quartus for Simulation
 
-1. Vá para **Assignments > Settings... > EDA Tool Settings > Simulation**
+1. Go to **Assignments > Settings... > EDA Tool Settings > Simulation**
 
-![Configuração de Simulação](imgs/parte3_2_1.png)
+![Simulation Configuration](imgs/parte3_2_1.png)
 
-![Configuração do Testbench](imgs/parte3_2_2.png)
+![Testbench Configuration](imgs/parte3_2_2.png)
 
-2. **Tool name**: Selecione ModelSim-Altera
-3. **Format for output netlist**: Selecione Verilog HDL
-4. Clique no botão **Test Benches...** e em **New...**
+1. **Tool name**: Select ModelSim-Altera
+1. **Format for output netlist**: Select Verilog HDL
+1. Click the **Test Benches...** button and then **New...**
 
-![Adicionar Arquivos](imgs/parte3_2_3.png)
+![Add Files](imgs/parte3_2_3.png)
 
-5. **Test bench name**: Dê um nome, ex: ram_sp_tb
-6. **Top level module in test bench**: Digite o nome do seu módulo de testbench
+1. **Test bench name**: Give a name, e.g., ram_sp_tb
+1. **Top level module in test bench**: Enter the name of your testbench module
 
-![Finalizar Configuração](imgs/parte3_2_4.png)
+![Finish Configuration](imgs/parte3_2_4.png)
 
-7. Adicione o seu arquivo `ram_sp_testbench.v` à lista **Test bench and simulation files**
-8. Clique em **Add**, depois **OK** em todas as janelas
+1. Add your `ram_sp_testbench.v` file to the **Test bench and simulation files** list
+1. Click **Add**, then **OK** in all windows
 
-![Configuração Completa](imgs/parte3_2_5.png)
+![Complete Configuration](imgs/parte3_2_5.png)
 
-### Passo 3: Executar a Simulação
+### Step 3: Run the Simulation
 
-Vá para **Tools > Run Simulation Tool > RTL Simulation**. O ModelSim irá abrir e executar o script automaticamente.
+Go to **Tools > Run Simulation Tool > RTL Simulation**. ModelSim will open and run the script automatically.
 
-![Executar Simulação](imgs/parte3_3_1.png)
+![Run Simulation](imgs/parte3_3_1.png)
 
-### Passo 4: Analisar os Resultados no ModelSim
+### Step 4: Analyze the Results in ModelSim
 
-- **Janela Transcript (Console)**: Verifique se as mensagens de "SUCESSO" aparecem
-- **Janela Wave (Formas de Onda)**: Adicione os sinais ('clk', 'addr', etc.) à janela de onda para visualizar o comportamento e confirmar a latência de 1 ciclo na leitura
+- **Transcript Window (Console)**: Check whether the "SUCCESS" messages appear
+- **Wave Window (Waveforms)**: Add the signals ('clk', 'addr', etc.) to the wave window to visualize the behavior and confirm the 1-cycle read latency
 
-![Análise dos Resultados](imgs/parte3_4_1.png)
+![Results Analysis](imgs/parte3_4_1.png)
 
-![Formas de Onda](imgs/parte3_4_2.png)
+![Waveforms](imgs/parte3_4_2.png)
 
-## Conclusão
+## Conclusion
 
-Este guia demonstra como criar e simular uma RAM Single-Port de 64kB usando o Quartus Prime e ModelSim. O processo inclui:
+This guide demonstrates how to create and simulate a 64 kB Single-Port RAM using Quartus Prime and ModelSim. The process includes:
 
-1. **Geração do IP**: Uso do IP Catalog para criar um componente de memória otimizado
-2. **Instanciação**: Criação de um módulo wrapper em Verilog
-3. **Simulação**: Desenvolvimento de um testbench completo para verificar o funcionamento
+1. **IP Generation**: Using the IP Catalog to create an optimized memory component
+2. **Instantiation**: Creating a wrapper module in Verilog
+3. **Simulation**: Developing a complete testbench to verify functionality
 
-O resultado é uma memória RAM funcional que pode ser usada em projetos FPGA, com latência de 1 ciclo de clock para leitura e escrita imediata.
+The result is a functional RAM that can be used in FPGA projects, with 1 clock cycle latency for reads and immediate writes.
